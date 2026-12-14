@@ -13,11 +13,17 @@ jobs:
           java-version: 17
       - name: Accept Android SDK licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-      - name: Find project
+      - name: Find project (unzip if needed)
         id: p
         run: |
-          G=$(find . -name gradlew -not -path "*/node_modules/*" | head -n 1)
-          if [ -z "$G" ]; then echo "gradlew не найден в репозитории"; ls -R | head -50; exit 1; fi
+          G=$(find . -name gradlew | head -n 1)
+          if [ -z "$G" ]; then
+            Z=$(find . -maxdepth 2 -name "*.zip" | head -n 1)
+            if [ -z "$Z" ]; then echo "Нет ни gradlew, ни zip"; ls -R | head -50; exit 1; fi
+            mkdir -p _src && unzip -q "$Z" -d _src
+            G=$(find _src -name gradlew | head -n 1)
+          fi
+          [ -z "$G" ] && { echo "gradlew не найден"; exit 1; }
           echo "dir=$(dirname "$G")" >> "$GITHUB_OUTPUT"
       - name: Build debug APK
         working-directory: ${{ steps.p.outputs.dir }}
