@@ -13,11 +13,18 @@ jobs:
           java-version: 17
       - name: Accept Android SDK licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Find project
+        id: p
+        run: |
+          G=$(find . -name gradlew -not -path "*/node_modules/*" | head -n 1)
+          if [ -z "$G" ]; then echo "gradlew не найден в репозитории"; ls -R | head -50; exit 1; fi
+          echo "dir=$(dirname "$G")" >> "$GITHUB_OUTPUT"
       - name: Build debug APK
+        working-directory: ${{ steps.p.outputs.dir }}
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: CircleSearch-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ steps.p.outputs.dir }}/app/build/outputs/apk/debug/app-debug.apk
